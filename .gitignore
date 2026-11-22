@@ -1,0 +1,5 @@
+.cache/
+__pycache__/
+*.nfcl
+*.json
+!fixtures/*.json

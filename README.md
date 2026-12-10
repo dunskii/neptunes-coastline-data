@@ -1,7 +1,7 @@
 # Neptune's Forecast coastline data
 
 A compact, tiled copy of OpenStreetMap's coastline, and the tool that builds it. The Android app
-Neptune's Forecast ships the file (`coastline.nfcl`) and uses it, on the phone and offline, to
+Neptune's Forecast downloads it in small squares ("Squares" below) and uses it, on the phone, to
 work out which way the coast faces at a saved location: whether the wind is offshore or onshore,
 and how the swell reaches the beach.
 
@@ -9,20 +9,37 @@ This repository exists so that the database is available to everyone, as its lic
 
 ## Licence
 
-- **The data** (`coastline.nfcl`, attached to each release, and the captures in `fixtures/`) is a
-  Derivative Database of [OpenStreetMap](https://www.openstreetmap.org/copyright) coastline.
+- **The data** (`world.nfcl` and `coastline.nfcl`, attached to the releases, the squares cut from
+  `world.nfcl`, and the captures in `fixtures/`) is a Derivative Database of [OpenStreetMap](https://www.openstreetmap.org/copyright) coastline.
   © OpenStreetMap contributors. It is made available under the
   [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See
   [DATA_LICENSE.md](DATA_LICENSE.md).
-- **The scripts** (`build_coastline.py`, `coast_facing.py`) are under the MIT licence. See
+- **The scripts** (`build_coastline.py`, `build_squares.py`, `coast_facing.py`) are under the MIT licence. See
   [LICENSE](LICENSE).
 
 The source is the coastline file of [osmdata.openstreetmap.de](https://osmdata.openstreetmap.de/data/coastlines.html)
 (`coastlines-split-4326`, built by OSMCoastline from OSM's `natural=coastline` ways).
 
-## Current release
+## Releases
 
-- Tag `2026-11-20-australia-0m`: the file the app ships.
+### `2026-11-20-squares-0m`: the world, current
+
+- What the app downloads, as squares ("Squares" below). Attached: `world.nfcl`, the whole
+  database in one file, and `SHA256SUMS`, the hash of every square.
+- Label inside the files: `osmdata coastlines-split-4326 2026-11-20; douglas-peucker 0 m; 1e5; squares 2 deg; tiles 0.25 deg`
+- Coverage: every coastline in the source. Not simplified: every source point, rounded to 1e-5
+  degrees (about 1.1 m).
+- 39,339 tiles of 0.25 degrees, 957,842 ways, 79,154,544 points, 133,222,517 bytes; as squares,
+  2,882 files, 133,711,169 bytes.
+- SHA-256 of `world.nfcl`: `9f04dc59c60886af8e1d098588dcc89ae9ba9c9b824432012faf3aee48e8e271`
+- SHA-256 of `SHA256SUMS`: `1c6dc9171693cea118d426792ae9b5133bdfdb9a170a0f6a698d7c1a09b4be5a`
+- SHA-256 of the source zip (dated 2026-11-20): `03907819bde6a36d6f949f51270704b81bb4d0fc5f8e776dccd910d540d61c65`
+- Built with Python 3.13.7 and zlib 1.3.1. Another zlib can compress to different bytes with the
+  same contents.
+
+### `2026-11-20-australia-0m`: Australia, earlier
+
+- The Australian file the app shipped until it moved to the squares. Attached: `coastline.nfcl`.
 - Label inside the file: `osmdata coastlines-split-4326 2026-11-20; douglas-peucker 0 m; 1e5; australia; tiles 0.25 deg`
 - Coverage: Australia (the mainland, Tasmania, the Torres Strait and the Great Barrier Reef in one
   box, and boxes for Lord Howe, Norfolk, Christmas and the Cocos (Keeling) Islands).
@@ -30,6 +47,25 @@ The source is the coastline file of [osmdata.openstreetmap.de](https://osmdata.o
 - 1,576 tiles of 0.25 degrees, 15,253 ways, 1,996,207 points, 3,618,335 bytes.
 - SHA-256 of `coastline.nfcl`: `996fff1b7e30bda060985cfb4f8278205f354b993a90c17cd3a15be746dcbceb`
 - SHA-256 of the source zip (dated 2026-11-20): `03907819bde6a36d6f949f51270704b81bb4d0fc5f8e776dccd910d540d61c65`
+
+## Squares: the coastline the app downloads
+
+The app ships no coastline of its own: it downloads the coastline around each saved location, or
+a whole country, in 2 degree squares.
+
+- `world.nfcl`, attached to release `2026-11-20-squares-0m`, is the whole world in one file (the same format, every
+  point): 39,339 tiles, 79,154,544 points, 133,222,517 bytes.
+- The squares are the same tiles cut into one file per 2 degree square that holds coastline
+  (2,882 files, named by their south-west corner: `s10e114` is 10S..8S 114E..116E). The app
+  fetches them from `https://neptunesforecast.dunskii.com/coastline/<release>/<name>.nfcl`.
+  `SHA256SUMS`, attached to the same release, lists the hash of every square.
+- `build_squares.py` writes all of it, and the manifest the app checks each download against
+  (its format is in the script's own comments).
+- To check a square: `sha256sum -c SHA256SUMS` in a folder that holds it. To cut the squares
+  yourself: `python build_squares.py --no-countries`, which also needs `coast_facing.py` and
+  `fixtures/`.
+- Each country's list of squares comes from [Natural Earth](https://www.naturalearthdata.com/)
+  (public domain). It is a list of what to download, never a statement about borders.
 
 ## Using the file without the app
 
@@ -45,7 +81,8 @@ the right. The format is below; the reader is the `Coastline` class in `build_co
 Python 3, standard library only.
 
 ```bash
-python build_coastline.py                 # the released file: Australia, every point, 0.25 degree tiles
+python build_coastline.py                 # the Australian release's file, into .cache/coastline.nfcl
+python build_squares.py --no-countries    # the world: world.nfcl, the squares and SHA256SUMS, into .cache/squares/
 python build_coastline.py --measure       # size against accuracy for the world and Australia; writes no file
 python build_coastline.py --region world --tolerance 10 --tile-degrees 1 --output world.nfcl
 python build_coastline.py spot -33.8915,151.2767    # which way the full-detail coast faces at a point

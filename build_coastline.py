@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Builds app/src/main/assets/coastline.nfcl, the coastline a location's coast facing is worked out from.
+"""Builds a coastline file (.nfcl), the coastline a location's coast facing is worked out from.
+
+build_squares.py uses this module to cut the world into the squares the app downloads (#140);
+run on its own it writes one file for a region, as it did for the Australian file the app
+shipped before that.
 
 Source:
   - OpenStreetMap coastline as lines, from osmdata.openstreetmap.de (coastlines-split-4326,
@@ -56,11 +60,13 @@ USER_AGENT = "coastline-data-builder"
 
 CACHE = HERE / ".cache"
 ROOT = HERE.parent.parent
-# Inside the app's repo the asset and the test captures have their own places; in the public
+# Inside the app's repo the manifest and the test captures have their own places; in the public
 # copy of this tool (the app's repo is private) they sit beside the scripts
 _APP_ASSETS = ROOT / "app" / "src" / "main" / "assets"
 _APP_FIXTURES = ROOT / "app" / "src" / "test" / "resources" / "coastline"
-OUTPUT = (_APP_ASSETS if _APP_ASSETS.is_dir() else HERE) / "coastline.nfcl"
+# One region's file is no longer an app asset (#140: the app downloads squares), so it stays out
+# of the app's tree
+OUTPUT = CACHE / "coastline.nfcl"
 FIXTURES = _APP_FIXTURES if _APP_FIXTURES.is_dir() else HERE / "fixtures"
 
 MAGIC = b"NFCL"
@@ -119,6 +125,20 @@ EXTRA_SPOTS = [
     ("Hossegor (France)", 43.6730, -1.4436),
     ("Jeffreys Bay (South Africa)", -34.0320, 24.9330),
     ("Raglan, Manu Bay (New Zealand)", -37.8200, 174.8130),
+]
+
+# Bali, the first place the downloaded squares were for (#140); all three are in square s10e114
+INDONESIA_SPOTS = [
+    ("Uluwatu (Bali)", -8.8150, 115.0880),
+    ("Keramas (Bali)", -8.5970, 115.3400),
+    ("Padang Padang (Bali)", -8.8110, 115.1030),
+]
+
+# Where a coast crosses an edge the app reads across (build_squares.py): a 2 degree square's
+# meridian and its parallel. Each point is on the crossing itself, chosen from the data with `spot`.
+EDGE_SPOTS = [
+    ("Lombok south coast, across 116 E", -8.8969, 116.0000),
+    ("Santa Monica Bay, across 34 N", 34.0000, -118.4884),
 ]
 
 
@@ -1313,7 +1333,7 @@ def open_source(args):
 def spots_for(regions):
     spots = [(title, latitude, longitude) for title, _, latitude, longitude, _ in BEACHES]
     if "world" in regions:
-        spots += EXTRA_SPOTS
+        spots += EXTRA_SPOTS + INDONESIA_SPOTS + EDGE_SPOTS
     return spots
 
 
@@ -1574,7 +1594,7 @@ def main():
     parser.add_argument("--offline", action="store_true", help="never download; fail if the source is not cached")
     parser.add_argument("--refresh", action="store_true", help="download the source again")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="worker processes")
-    # The defaults are the committed asset's: see "Committed file" in README.md
+    # The defaults are the Australian file's: see "The Australian file" in README.md
     parser.add_argument("--region", choices=sorted(REGIONS), default="australia", help="the coverage preset")
     parser.add_argument("--bbox", action="append",
                         help="S,W,N,E: a coverage box instead of --region (repeatable). Write --bbox=-45,112,-9,155: "

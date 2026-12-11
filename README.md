@@ -7,6 +7,21 @@ and how the swell reaches the beach.
 
 This repository exists so that the database is available to everyone, as its licence asks.
 
+## The app's signing certificate
+
+Every Neptune's Forecast app file, from [the website](https://neptunesforecast.dunskii.com/download)
+and later from Google Play, is signed with one key. The SHA-256 of its certificate is:
+
+```
+3e1aa0f3d18e18bf6aec7356a4f56acf344a1d919e983f1a09463aaa57da2f95
+```
+
+It is written here as well as on the website's Download page, so that a page changed on its way to
+you cannot change both. To check a downloaded file, run
+`apksigner verify --print-certs neptunes-forecast-<version>.apk` (Android SDK build-tools) and
+compare the "certificate SHA-256 digest" line. Android itself refuses an update signed by any
+other key.
+
 ## Licence
 
 - **The data** (`world.nfcl` and `coastline.nfcl`, attached to the releases, the squares cut from
